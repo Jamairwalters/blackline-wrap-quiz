@@ -166,6 +166,7 @@ fbq('init','PIXEL_ID_HERE');fbq('track','PageView');})(window,document);
         <label class="opt"><input type="radio" name="job_type" value="Full color change"><svg viewBox="0 0 24 24"><path d="M12 3c-3 4-6 6.500-6 10a6 6 0 0012 0c0-3.500-3-6-6-10z"/></svg><b>Full color change</b><em></em></label>
         <label class="opt"><input type="radio" name="job_type" value="Partial (hood, roof, mirrors, accents)"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 12h9"/><path d="M12 6v12"/></svg><b>Partial (hood, roof, mirrors, accents)</b><em></em></label>
         <label class="opt"><input type="radio" name="job_type" value="Chrome delete only"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8 8l8 8"/></svg><b>Chrome delete only</b><em></em></label>
+        <label class="opt"><input type="radio" name="job_type" value="Paint protection film (PPF)"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.500-3 8.500-7 10-4-1.500-7-5.500-7-10V6z"/></svg><b>Paint protection film (PPF)</b><em></em></label>
         <label class="opt"><input type="radio" name="job_type" value="Ambient lighting"><svg viewBox="0 0 24 24"><path d="M3 16c4-3 14-3 18 0"/><path d="M6 12.500c3.500-2 8.500-2 12 0"/><circle cx="12" cy="8" r="1.200"/></svg><b>Ambient lighting</b><em></em></label>
         <label class="opt"><input type="radio" name="job_type" value="Starlight headliner"><svg viewBox="0 0 24 24"><path d="M12 3l1.400 3.200L17 7l-2.700 2.200.7 3.600L12 11l-3 1.800.7-3.600L7 7l3.600-.8z"/><circle cx="5" cy="17" r="1"/><circle cx="12" cy="19" r="1"/><circle cx="19" cy="16" r="1"/></svg><b>Starlight headliner</b><em></em></label>
         <label class="opt"><input type="radio" name="job_type" value="Not sure yet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 114 2c-.9.600-1.500 1.200-1.500 2.200"/><path d="M12 17.200v.1"/></svg><b>Not sure yet</b><em></em></label>
@@ -301,12 +302,19 @@ fbq('init','PIXEL_ID_HERE');fbq('track','PageView');})(window,document);
   // Lighting jobs (ambient, starlight) skip the wrap-only questions: finish (3), wrap location (4) and wrap price (5).
   function isLighting(){var j=val('job_type');return j==='Ambient lighting'||j==='Starlight headliner';}
   function clear(names){names.forEach(function(nm){form.querySelectorAll('input[name="'+nm+'"]').forEach(function(i){i.checked=false;});});}
+  // PPF is clear film: skip the color/finish question (3) and the full-wrap price check (5), keep where we'd install it (4).
+  function isPPF(){return val('job_type')==='Paint protection film (PPF)';}
   function next(n){
     if(n===2&&isLighting()){clear(['finish','install_location','price_check']);return 6;}
-    if(n===4&&skipPrice()){clear(['price_check']);return 6;}
+    if(n===2&&isPPF()){clear(['finish']);return 4;}
+    if(n===4&&(skipPrice()||isPPF())){clear(['price_check']);return 6;}
     return n+1;
   }
-  function prev(n){if(n===6&&isLighting())return 2;return (n===6&&skipPrice())?4:Math.max(1,n-1);}
+  function prev(n){
+    if(n===6&&isLighting())return 2;
+    if(n===4&&isPPF())return 2;
+    return (n===6&&(skipPrice()||isPPF()))?4:Math.max(1,n-1);
+  }
   form.addEventListener('change',function(e){
     var r=e.target;
     if(r.type!=='radio')return;
@@ -373,9 +381,9 @@ fbq('init','PIXEL_ID_HERE');fbq('track','PageView');})(window,document);
     if(!/^\S+@\S+\.\S+$/.test(email.value.trim()))return bad(email,'Enter your email address.');
     err.textContent='';
     if(flags().length){location.href=NOPE;return;}
-    var d={name:name.value.trim(),phone:phone.value.trim(),email:email.value.trim(),car:carText(),year:yearEl.value.trim(),make:makeEl.value.trim(),model:modelEl.value.trim(),job_type:val('job_type'),finish:val('finish')||(isLighting()?'n/a (lighting job)':''),install_location:val('install_location')||(isLighting()?'n/a (lighting job)':''),price_check:val('price_check')||(isLighting()?'Skipped (lighting job)':'Skipped (partial or chrome delete)'),timeline:val('timeline'),zip:zip.value.trim()};
+    var d={name:name.value.trim(),phone:phone.value.trim(),email:email.value.trim(),car:carText(),year:yearEl.value.trim(),make:makeEl.value.trim(),model:modelEl.value.trim(),job_type:val('job_type'),finish:val('finish')||(isLighting()?'n/a (lighting job)':isPPF()?'n/a (PPF)':''),install_location:val('install_location')||(isLighting()?'n/a (lighting job)':''),price_check:val('price_check')||(isLighting()?'Skipped (lighting job)':isPPF()?'Skipped (PPF)':'Skipped (partial or chrome delete)'),timeline:val('timeline'),zip:zip.value.trim()};
     var msg='QUALIFIED. Quote quiz from Meta ad. Car: '+d.car+'. Job: '+d.job_type+'. Finish: '+d.finish+'. Where: '+d.install_location+'. Price check: '+d.price_check+'. Timeline: '+d.timeline+'. ZIP: '+d.zip+'.';
-    var p=Object.assign({message:msg,source:form.getAttribute('data-source'),name:d.name,phone:d.phone,email:d.email,service:isLighting()?'Interior lighting':'Car wrap',vehicle_year:d.year,vehicle_make:d.make,vehicle_model:d.model,job_type:d.job_type,finish:d.finish,install_location:d.install_location,price_check:d.price_check,timeline:d.timeline,zip:d.zip,year_make_model:d.car,heard:'Facebook or Instagram',quiz_status:'Qualified'},utm);
+    var p=Object.assign({message:msg,source:form.getAttribute('data-source'),name:d.name,phone:d.phone,email:d.email,service:isLighting()?'Interior lighting':isPPF()?'Paint protection film':'Car wrap',vehicle_year:d.year,vehicle_make:d.make,vehicle_model:d.model,job_type:d.job_type,finish:d.finish,install_location:d.install_location,price_check:d.price_check,timeline:d.timeline,zip:d.zip,year_make_model:d.car,heard:'Facebook or Instagram',quiz_status:'Qualified'},utm);
     go.disabled=true;go.textContent='Sending...';
     var endpoint=(form.getAttribute('data-endpoint')||'').trim();
     if(!endpoint||isLocal){console.log('[wrap-quiz] payload (not sent):',p);finish(d);return;}

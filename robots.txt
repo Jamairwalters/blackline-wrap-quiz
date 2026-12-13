@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /quiz/
+Sitemap: https://www.blacklinecustomsatl.com/sitemap.xml
